@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ultras Flare System - نظام إطلاق الفييزي</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body { background-color: #030303; color: #ff2222; font-family: 'Courier New', Courier, monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; overflow-x: hidden; }
+        
+        .coins-display { font-size: 20px; font-weight: bold; background: #1a0303; padding: 10px 20px; border-radius: 8px; border: 1px solid #ff2222; margin-bottom: 25px; color: #ff2222; box-shadow: 0 0 12px rgba(255, 34, 34, 0.3); }
+        
+        .terminal-screen { background: #000; border: 2px solid #ff2222; border-radius: 10px; padding: 25px; width: 340px; text-align: center; box-shadow: 0 0 25px rgba(255, 34, 34, 0.5); margin-bottom: 25px; position: relative; z-index: 10; }
+        .hack-box { background: #1a0303; border: 1px dashed #ff2222; border-radius: 6px; height: 80px; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: bold; color: #ff2222; margin: 15px 0; text-shadow: 0 0 10px #ff2222; }
+
+        .actions { display: flex; flex-direction: column; gap: 12px; width: 340px; position: relative; z-index: 10; }
+        .btn { padding: 12px 20px; font-size: 15px; font-weight: bold; color: #fff; border: none; border-radius: 6px; cursor: pointer; transition: 0.2s; text-align: center; font-family: 'Courier New', Courier, monospace; }
+        .hack-btn { background: #ff2222; box-shadow: 0 0 15px rgba(255, 34, 34, 0.6); }
+        .hack-btn:active { transform: scale(0.98); }
+        .shop-btn { background: #f1c40f; color: #000; }
+        .admin-btn { background: #222; color: #ff2222; border: 1px solid #ff2222; font-size: 12px; margin-top: 10px; }
+        
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 1000; justify-content: center; align-items: center; backdrop-filter: blur(5px); }
+        .modal-content { background: #0a0a0a; border: 2px solid #ff2222; border-radius: 10px; padding: 20px; width: 360px; text-align: center; color: #ff2222; font-family: 'Courier New', Courier, monospace; }
+        
+        #winModal .modal-content { border: 3px solid #ff2222; background: #150000; box-shadow: 0 0 40px rgba(255, 34, 34, 0.8); }
+
+        .shop-item { display: flex; justify-content: space-between; align-items: center; background: #111; padding: 10px; border-radius: 6px; margin-bottom: 10px; border: 1px solid #222; }
+        
+        input[type="text"], input[type="password"], select { width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #ff2222; background: #000; color: #ff2222; text-align: center; font-size: 15px; margin: 10px 0; font-family: 'Courier New', Courier, monospace; outline: none; }
+        .buy-btn { background: #ff2222; color: #fff; border: none; padding: 8px 12px; border-radius: 6px; font-weight: bold; cursor: pointer; font-family: 'Courier New', Courier, monospace; }
+        .gen-btn { background: #e67e22; color: #fff; border: none; padding: 10px; border-radius: 6px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 6px; font-family: 'Courier New', Courier, monospace; }
+        .code-box { background: #000; border: 1px dashed #f1c40f; padding: 10px; margin: 10px 0; border-radius: 6px; }
+
+        /* تأثير إضاءة ودخان الفييزي الحقيقي (Flare & Smoke Simulation) */
+        .flare-effect-container {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 2000;
+            display: none;
+            background: radial-gradient(circle, rgba(255, 0, 0, 0.35) 0%, rgba(20, 0, 0, 0.85) 80%);
+            animation: flareBurn 3.5s ease-in-out infinite alternate;
+        }
+        @keyframes flareBurn {
+            0% { opacity: 0.6; filter: brightness(1); }
+            50% { opacity: 1; filter: brightness(1.5); }
+            100% { opacity: 0.7; filter: brightness(1.2); }
+        }
+
+        /* سحب الدخان المتصاعدة بحال الفييزي */
+        .smoke-cloud {
+            position: absolute;
+            bottom: -50px;
+            background: rgba(255, 50, 50, 0.25);
+            border-radius: 50%;
+            filter: blur(25px);
+            animation: riseSmoke 3s linear infinite;
+        }
+        @keyframes riseSmoke {
+            0% { bottom: -50px; transform: scale(1) translateX(0); opacity: 0.8; }
+            50% { opacity: 0.5; }
+            100% { bottom: 105vh; transform: scale(3.5) translateX(50px); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- تأثير الفييزي الحقيقي (إضاءة ودخان) -->
+    <div id="flareContainer" class="flare-effect-container">
+        <div class="smoke-cloud" style="left: 10%; width: 150px; height: 150px; animation-delay: 0s;"></div>
+        <div class="smoke-cloud" style="left: 35%; width: 220px; height: 220px; animation-delay: 0.6s;"></div>
+        <div class="smoke-cloud" style="left: 60%; width: 180px; height: 180px; animation-delay: 0.2s;"></div>
+        <div class="smoke-cloud" style="left: 80%; width: 250px; height: 250px; animation-delay: 0.9s;"></div>
+    </div>
+
+    <div class="coins-display">>_ رصيد البايتات: <span id="coinsCount">100</span> Bytes</div>
+
+    <div class="terminal-screen">
+        <div style="font-size: 12px; color: #888;">[ ULTRAS_FLARE_SYSTEM ]</div>
+        <div id="hackResult" class="hack-box">جاهز لإشعال الفييزي...</div>
+    </div>
+
+    <div class="actions">
+        <button id="hackBtn" class="btn hack-btn" onclick="startHack()">إشعال السحب (100 Bytes) 🔥</button>
+        <button class="btn shop-btn" onclick="openShop()">شحن البايتات (Store) 🛒</button>
+        <button class="btn admin-btn" onclick="openAdminLogin()">🔐 لوحة التحكم الرئيسية</button>
+    </div>
+
+    <!-- نافذة مبروك الخاصة بـ نادي -->
+    <div id="winModal" class="modal">
+        <div class="modal-content">
+            <div style="font-size: 26px; color: #ff2222; font-weight: bold; margin-bottom: 15px;">🔥 مبروك شعلت الفييزي! 🔥</div>
+            <div style="font-size: 18px; color: #fff; margin-bottom: 20px; line-height: 1.6;">النتيجة طاحت في: <span style="color: #ff2222; font-size: 24px; font-weight: bold;">[ نادي ]</span> 🚨💨<br>أجواء الكورفا اشتعلت بنجاح!</div>
+            <button class="buy-btn" style="background: #ff2222; color: white; width: 100%; padding: 12px; font-size: 16px;" onclick="closeWinModal()">إطفاء الفييزي ⚡</button>
+        </div>
+    </div>
+
+    <!-- نافذة المتجر -->
+    <div id="shopModal" class="modal">
+        <div class="modal-content">
+            <div style="display:flex; justify-content:space-between; margin-bottom:15px; color:#ff2222; font-size:16px;">
+                <span>🛒 متجر شحن البايتات</span>
+                <span style="cursor:pointer;" onclick="closeShop()">[X]</span>
+            </div>
+
+            <div style="background:#000; padding:10px; border-radius:6px; margin-bottom:15px; border:1px solid #222;">
+                <div style="font-size:12px; color:#f1c40f;">أدخل كود التفعيل المستلم من الأدمن:</div>
+                <input type="text" id="redeemInput" placeholder="ENTER CODE">
+                <button class="buy-btn" style="width:100%;" onclick="useCode()">حقن الكود 🚀</button>
+            </div>
+
+            <hr style="border-color:#222; margin-bottom:15px;">
+
+            <div class="shop-item">
+                <div><b>+200 Bytes</b></div>
+                <button class="buy-btn" onclick="contactAdmin(200, '20 DH')">شراء (20 DH)</button>
+            </div>
+            <div class="shop-item">
+                <div><b>+600 Bytes</b></div>
+                <button class="buy-btn" onclick="contactAdmin(600, '50 DH')">شراء (50 DH)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة تسجيل دخول الأدمن -->
+    <div id="adminLoginModal" class="modal">
+        <div class="modal-content" style="border-color: #ff2222;">
+            <div style="display:flex; justify-content:space-between; margin-bottom:15px; color:#ff2222; font-size:16px;">
+                <span>🔐 Root Access</span>
+                <span style="cursor:pointer;" onclick="closeAdminLogin()">[X]</span>
+            </div>
+            <input type="password" id="adminPassInput" placeholder="أدخل باسورد الروت">
+            <button class="buy-btn" style="width:100%; background:#ff2222; color:white;" onclick="checkAdminPass()">دخول 🚀</button>
+        </div>
+    </div>
+
+    <!-- لوحة تحكم الأدمن -->
+    <div id="adminPanelModal" class="modal">
+        <div class="modal-content" style="border-color: #f1c40f; width: 400px;">
+            <div style="display:flex; justify-content:space-between; margin-bottom:15px; color:#f1c40f; font-size:16px;">
+                <span>👑 Flare Control Panel</span>
+                <span style="cursor:pointer;" onclick="closeAdminPanel()">[X]</span>
+            </div>
+
+            <div style="background:#000; padding:12px; border-radius:6px; border:1px solid #ff2222; margin-bottom:15px; text-align:right;">
+                <div style="font-size:12px; color:#f1c40f; margin-bottom:5px;">⚡ تثبيت نتيجة السحب (Force Result):</div>
+                <select id="hackModeSelect" onchange="changeHackMode()">
+                    <option value="random">عشوائي (Random)</option>
+                    <option value="نادي">إجبار النتيجة تطيح فـ [نادي]</option>
+                    <option value="حمار">إجبار النتيجة تطيح فـ [حمار]</option>
+                    <option value="زامل">إجبار النتيجة تطيح فـ [زامل]</option>
+                    <option value="قحبة">إجبار النتيجة تطيح فـ [قحبة]</option>
+                </select>
+            </div>
+
+            <div style="text-align:right; font-size:12px; color:#888; margin-bottom:8px;">توليد أكواد شحن جديدة:</div>
+            <button class="gen-btn" onclick="generateNewCode(200)">توليد كود (+200 Bytes)</button>
+            <button class="gen-btn" onclick="generateNewCode(600)">توليد كود (+600 Bytes)</button>
+
+            <div id="lastGeneratedBox" style="display:none;" class="code-box">
+                <div style="font-size:11px; color:#888; margin-bottom:3px;">الكود الجديد (اضغط عليه للنسخ):</div>
+                <input type="text" id="genCodeInput" readonly onclick="this.select();" style="font-weight:bold; color:#ff2222; font-size:18px; background:#000; margin:0; cursor:pointer;" title="اضغط للنسخ">
+            </div>
+
+            <hr style="border-color:#222; margin:15px 0;">
+            <div style="text-align:right; font-size:12px; color:#888; margin-bottom:6px;">الأكواد النشطة فـ السيرفر:</div>
+            <div id="activeCodesList" style="max-height:110px; overflow-y:auto; text-align:right; font-size:11px; background:#000; padding:8px; border-radius:6px; border:1px solid #222;"></div>
+        </div>
+    </div>
+
+    <script>
+        let coins = parseInt(localStorage.getItem('userCoins')) || 100;
+        const hackCost = 100;
+        const adminPhone = "212772394160";
+
+        const possibleResults = ["حمار", "زامل", "قحبة", "حمار", "زامل", "قحبة", "نادي", "حمار", "زامل", "قحبة"];
+
+        document.getElementById('coinsCount').innerText = coins.toLocaleString();
+
+        let currentHackMode = localStorage.getItem('hackMode') || 'random';
+        document.getElementById('hackModeSelect').value = currentHackMode;
+
+        function changeHackMode() {
+            currentHackMode = document.getElementById('hackModeSelect',).value;
+            localStorage.setItem('hackMode', currentHackMode);
+        }
+
+        function updateCoins(amount) {
+            coins += amount;
+            localStorage.setItem('userCoins', coins);
+            document.getElementById('coinsCount').innerText = coins.toLocaleString();
+        }
+
+        function startHack() {
+            if (coins < hackCost) {
+                document.getElementById('hackResult').innerText = "ERROR: No Bytes!";
+                document.getElementById('hackResult').style.color = "#ff2222";
+                return;
+            }
+
+            updateCoins(-hackCost);
+            document.getElementById('hackBtn').disabled = true;
+            const hackBox = document.getElementById('hackResult');
+            hackBox.style.color = "#f1c40f";
+
+            let counter = 0;
+            let rollInterval = setInterval(() => {
+                let randomText = possibleResults[Math.floor(Math.random() * possibleResults.length)];
+                hackBox.innerText = randomText;
+                counter++;
+                
+                if (counter > 15) {
+                    clearInterval(rollInterval);
+                    
+                    let finalResult;
+                    if (currentHackMode === 'random') {
+                        finalResult = possibleResults[Math.floor(Math.random() * possibleResults.length)];
+                    } else {
+                        finalResult = currentHackMode;
+                    }
+
+                    hackBox.innerText = finalResult;
+                    hackBox.style.color = "#ff2222";
+                    document.getElementById('hackBtn').disabled = false;
+
+                    if (finalResult === "نادي") {
+                        triggerFlareSuccess();
+                    }
+                }
+            }, 80);
+        }
+
+        function triggerFlareSuccess() {
+            // 1. إرسال رسالة واتساب للرقم
+            const msg = encodeURIComponent("🚨 تنبيه كورفا: طاحت النتيجة فـ [ نادي ] وتم إشعال الفييزي والدخان الأحمر بنجاح! 🔥💨");
+            window.open(`https://wa.me/${adminPhone}?text=${msg}`, '_blank');
+
+            // 2. إظهار نافذة مبروك
+            document.getElementById('winModal').style.display = 'flex';
+
+            // 3. إشعال تأثير الفييزي والدخان في الشاشة
+            const flareCont = document.getElementById('flareContainer');
+            flareCont.style.display = 'block';
+            setTimeout(() => {
+                flareCont.style.display = 'none';
+            }, 4000);
+        }
+
+        function closeWinModal() {
+            document.getElementById('winModal').style.display = 'none';
+        }
+
+        function openShop() { document.getElementById('shopModal').style.display = 'flex'; }
+        function closeShop() { document.getElementById('shopModal').style.display = 'none'; }
+
+        function contactAdmin(requestedCoins, price) {
+            const msg = encodeURIComponent(`السلام عليكم أدمن، أريد شراء حزمة +${requestedCoins} Bytes الثمن: ${price}.\nالمرجو إرسال رقم حساب Attijariwafa Bank.`);
+            window.open(`https://wa.me/${adminPhone}?text=${msg}`, '_blank');
+        }
+
+        function useCode() {
+            const inputCode = document.getElementById('redeemInput').value.trim().toUpperCase();
+            let systemCodes = JSON.parse(localStorage.getItem('systemAdminCodes')) || {};
+
+            if (systemCodes[inputCode]) {
+                if (systemCodes[inputCode].used) {
+                    alert('❌ هذا الكود مستعمل من قبل!');
+                } else {
+                    const amount = systemCodes[inputCode].coins;
+                    updateCoins(amount);
+                    systemCodes[inputCode].used = true;
+                    localStorage.setItem('systemAdminCodes', JSON.stringify(systemCodes));
+                    alert(`[SUCCESS] تم حقن الكود بنجاح وإضافة +${amount} Bytes!`);
+                    document.getElementById('redeemInput').value = '';
+                    closeShop();
+                }
+            } else {
+                alert('❌ الكود غير صحيح!');
+            }
+        }
+
+        function openAdminLogin() { document.getElementById('adminLoginModal').style.display = 'flex'; }
+        function closeAdminLogin() { document.getElementById('adminLoginModal').style.display = 'none'; }
+        function closeAdminPanel() { document.getElementById('adminPanelModal').style.display = 'none'; }
+
+        function checkAdminPass() {
+            const pass = document.getElementById('adminPassInput').value;
+            if (pass === "111") {
+                closeAdminLogin();
+                document.getElementById('adminPassInput').value = '';
+                document.getElementById('adminPanelModal').style.display = 'flex';
+                renderActiveCodes();
+            } else {
+                alert('❌ Access Denied!');
+            }
+        }
+
+        function generateNewCode(coinsAmount) {
+            const newCode = 'FLARE-' + Math.random().toString(36).substring(2, 7).toUpperCase();
+            let systemCodes = JSON.parse(localStorage.getItem('systemAdminCodes')) || {};
+            systemCodes[newCode] = { coins: coinsAmount, used: false };
+            localStorage.setItem('systemAdminCodes', JSON.stringify(systemCodes));
+
+            document.getElementById('lastGeneratedBox').style.display = 'block';
+            const codeInput = document.getElementById('genCodeInput');
+            codeInput.value = newCode;
+            renderActiveCodes();
+        }
+
+        function renderActiveCodes() {
+            let systemCodes = JSON.parse(localStorage.getItem('systemAdminCodes')) || {};
+            const container = document.getElementById('activeCodesList');
+            container.innerHTML = '';
+            let keys = Object.keys(systemCodes);
+            if (keys.length === 0) {
+                container.innerHTML = 'لا توجد أكواد حالياً.';
+                return;
+            }
+            keys.reverse().forEach(code => {
+                let status = systemCodes[code].used ? '<span style="color:#ff2222;">[USED]</span>' : '<span style="color:#00ff66;">[ACTIVE]</span>';
+                container.innerHTML += `<div><b>${code}</b> (+${systemCodes[code].coins}) - ${status}</div>`;
+            });
+        }
+    </script>
+</body>
+</html>
